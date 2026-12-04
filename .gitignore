@@ -1,0 +1,14 @@
+# Segredos (NUNCA versionar)
+.env
+
+# PlatformIO / VS Code
+.pio/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

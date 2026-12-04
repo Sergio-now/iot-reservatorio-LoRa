@@ -1,0 +1,16 @@
+[Unit]
+Description=LoRa Gateway - sx1302_hal lora_pkt_fwd (LR1302-SPI-US915)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/sergio/sx1302_hal/packet_forwarder
+ExecStartPre=/home/sergio/sx1302_hal/packet_forwarder/reset_lgw.sh start
+ExecStart=/home/sergio/sx1302_hal/packet_forwarder/lora_pkt_fwd -c /home/sergio/sx1302_hal/packet_forwarder/global_conf.json
+ExecStopPost=/home/sergio/sx1302_hal/packet_forwarder/reset_lgw.sh stop
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "Flow_iot",
+    "type": "tab",
+    "label": "Monitoramento Remoto",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "cfg_influxdb_v2",
+    "type": "influxdb",
+    "hostname": "influxdb",
+    "port": "8086",
+    "protocol": "http",
+    "database": "database",
+    "name": "Conexão InfluxDB",
+    "usetls": false,
+    "tls": "",
+    "influxdbVersion": "2.0",
+    "url": "http://influxdb:8086",
+    "rejectUnauthorized": false
+  },
+  {
+    "id": "no_udp_in",
+    "type": "udp in",
+    "z": "Flow_iot",
+    "name": "Gateway LoRa (UDP 1700)",
+    "iface": "",
+    "port": "1700",
+    "ipv": "udp4",
+    "multicast": "false",
+    "group": "",
+    "datatype": "buffer",
+    "x": 160,
+    "y": 140,
+    "wires": [
+      [
+        "no_decode"
+      ]
+    ]
+  },
+  {
+    "id": "no_decode",
+    "type": "function",
+    "z": "Flow_iot",
+    "name": "Decodificar LoRa",
+    "func": "// Protocolo Semtech UDP: [versão][token(2)][tipo][gateway EUI(8)] + JSON\nconst buf = msg.payload;\nif (!Buffer.isBuffer(buf) || buf.length <= 12) return null; // PULL_DATA / keep-alive\nif (buf[3] !== 0x00) return null; // somente PUSH_DATA\nlet pacote;\ntry { pacote = JSON.parse(buf.slice(12).toString('utf8')); }\ncatch (e) { node.warn('JSON Semtech inválido: ' + e.message); return null; }\nif (!Array.isArray(pacote.rxpk) || pacote.rxpk.length === 0) return null; // apenas 'stat'\nconst rx = pacote.rxpk[0];\nlet dados;\ntry { dados = JSON.parse(Buffer.from(rx.data, 'base64').toString('utf8')); }\ncatch (e) { node.warn('Payload LoRa não é JSON: ' + e.message); return null; }\nconst distancia = Number(dados.distancia_cm);\nif (!Number.isFinite(distancia)) { node.warn('distancia_cm inválida'); return null; }\nconst campos = {\n    distancia_cm: distancia,\n    volume_ml: Number(dados.volume_ml),\n    rssi_dbm: Number(rx.rssi),\n    snr_db: Number(rx.lsnr)\n};\nfor (const k of Object.keys(campos)) { if (!Number.isFinite(campos[k])) delete campos[k]; }\nmsg.payload = [campos, { dispositivo: \"node\" }];\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 140,
+    "wires": [
+      [
+        "no_influx_out",
+        "no_debug"
+      ]
+    ]
+  },
+  {
+    "id": "no_debug",
+    "type": "debug",
+    "z": "Flow_iot",
+    "name": "debug LoRa",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 640,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "no_influx_out",
+    "type": "influxdb out",
+    "z": "Flow_iot",
+    "influxdb": "cfg_influxdb_v2",
+    "name": "[v2.0] InfluxDB: nivel_agua",
+    "measurement": "nivel_agua",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "${INFLUXDB_ORG}",
+    "bucket": "${INFLUXDB_BUCKET}",
+    "x": 680,
+    "y": 140,
+    "wires": []
+  }
+]
